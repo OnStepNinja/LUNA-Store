@@ -1,0 +1,450 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>LUNA Store(Web 版)</title><meta name="description" content="これは見るだけの Web 版の LUNA Store です。公開中の目録を GitHub から読んで、基板の LUNA Store と同じ中身を表示します。ファーム・アプリを入れるときは、ESP32 の基板の LUNA Base(Store"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2314224a%27/%3E%3Cpath d=%27M40 12a22 22 0 1 0 0 40a17 17 0 1 1 0-40z%27 fill=%27%23f2d98a%27/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0a1020;--card:#1b2744;--line:#34476f;--fg:#ffffff;--dim:#c9d3e6;--acc:#8fcaff;--warn:#ffc86b;--bad:#ff8d8d;--ok:#79e3a6;--sel:#2a3f6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:10px 14px 30px}
+header{display:flex;align-items:center;gap:10px;padding:6px 0}header h1{font-size:21px;margin:0;white-space:nowrap}header .sub{color:var(--dim);font-size:12px}
+header .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+a{color:var(--acc)}
+a.qa{color:#f3d3a6;background:#3a2c20;border:1px solid #7a5a3c;border-radius:8px;padding:1px 10px;font-size:13px;text-decoration:none;white-space:nowrap}a.qa:hover{border-color:#f3d3a6}
+h2{font-size:15px;margin:0;color:var(--dim);font-weight:600}.hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hd .sp{flex:1}
+.dim{color:var(--dim);font-size:13px}
+button{background:#37558f;color:var(--fg);border:1px solid #6585c0;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--acc)}button.go{background:#1f6b43;border-color:#3fa56f}button.sm{padding:3px 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+input{background:#0f1830;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:#3b4f7e;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.tag.ok{background:#1f5a3a;color:var(--ok)}.tag.new{background:#1f4f7d;color:var(--acc)}.tag.test{background:#5a4217;color:var(--warn)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.kv{display:flex;gap:8px;line-height:1.8}.kv>:last-child{min-width:0;overflow-wrap:anywhere}.kv .k{color:var(--dim);flex:0 0 96px}.kv a{color:var(--acc);text-decoration:none}.kv b{font-weight:600}
+.slide{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none}.slide::-webkit-scrollbar{display:none}
+.slide>.pg{flex:0 0 100%;scroll-snap-align:start}
+.nw{display:flex;gap:10px;padding:4px 0;cursor:pointer;border-bottom:1px solid var(--line)}.nw:last-child{border-bottom:0}
+.nw .d{color:var(--dim);font-size:13px;flex:0 0 84px}.nw .b{display:none;color:var(--dim);font-size:13px;white-space:pre-wrap}.nw.open .b{display:block}.nw .b a,.nw .b a:visited{word-break:break-all;color:var(--fg);text-decoration:underline}.nw .b button{margin-left:6px}
+.fw{display:flex;align-items:center;gap:12px}.fw .nm{font-size:19px;font-weight:600}.fw .sp{flex:1}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 8px}
+.app{display:flex;align-items:center;gap:8px;background:#141f38;border:1px solid var(--line);border-radius:8px;padding:3px 6px 3px 8px;min-height:30px}
+.app .t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .dim{font-size:12px;white-space:nowrap}
+.app button.sm{padding:1px 8px;font-size:12px}
+.th{width:34px;height:34px;border-radius:7px;object-fit:cover;flex:none;background:#0d1730}.app .th{width:22px;height:22px;border-radius:5px}
+.gal{display:flex;flex-direction:column;gap:10px;margin:8px 0}.gal:empty{display:none}.gal figure{margin:0}.gal img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.gal img.svg{background:#f3f6fb;padding:6px}.gal a{display:block}.gal figcaption{color:var(--dim);font-size:12px;margin-top:3px}
+.logo{width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:.35em}h2 .logo{width:1.4em;height:1.4em;vertical-align:-.35em}
+/* LUNA Store */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--dim);padding:6px 12px}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.gh{color:var(--dim);font-size:12px;margin:10px 0 2px}
+/* firmware list: board heading, product block with a type colour, older versions folded */
+.hw{margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line);font-size:18px;font-weight:700;color:var(--fg)}.hw:first-child{margin-top:6px}
+.hwnote{color:var(--dim);font-size:13px;margin:0 0 4px}.hwnote.warn{color:var(--warn)}
+.pg2{border-left:7px solid var(--c,#6b7fa8);background:var(--cb,#17233f);border-radius:9px;margin:8px 0;padding:4px 4px 4px 6px}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px 0}.ph .pn{font-size:17px;font-weight:700;color:var(--fg)}
+.vb{font-size:13px;font-weight:700;padding:2px 11px;border-radius:12px;background:var(--cp,#4b5f8e);color:#fff}
+.c-blue{--c:#5aa9ff;--cb:#14264a;--cp:#2f6fd6}.c-green{--c:#4fd18b;--cb:#12301f;--cp:#1c8a52}
+.c-orange{--c:#ffa94d;--cb:#3a2510;--cp:#b45f0c}.c-purple{--c:#b794ff;--cb:#271d4a;--cp:#7a52d6}
+.c-teal{--c:#4dd0e1;--cb:#102f36;--cp:#0f7a88}.c-pink{--c:#ff8fc5;--cb:#3a1630;--cp:#c2457f}
+details.old{margin:0 0 2px 6px}details.old>summary{color:var(--dim);font-size:13px;padding:3px 8px}
+details.old>summary::before{content:"\25B8  "}details.old[open]>summary::before{content:"\25BE  "}
+.it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.it:hover{background:#25365b}.it.na{opacity:.45}.it.sel{background:var(--sel)}.it .t{font-weight:600}.it .sp{flex:1}.it .v{color:var(--dim);font-size:13px;white-space:nowrap}
+#det{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:none}
+#det .top{display:flex;gap:12px;align-items:flex-start}#det .top .sp{flex:1}#det h3{margin:0;font-size:18px}
+#det dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0;font-size:13px}#det dt{color:var(--dim)}#det dd{margin:0}
+pre{white-space:pre-wrap;background:#0f1830;border:1px solid var(--line);padding:10px;border-radius:8px;max-height:340px;overflow:auto;font:13px/1.55 ui-monospace,monospace;margin:6px 0 0}
+.bar{height:8px;background:#0f1830;border-radius:4px;overflow:hidden;margin-top:6px}.bar>div{height:100%;width:0;background:var(--acc);transition:width .3s}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary h2::before{content:"\25B8  "}details[open]>summary h2::before{content:"\25BE  "}
+.form{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-top:10px;max-width:460px}
+footer{text-align:center;color:var(--dim);font-size:12px;margin-top:18px}footer a{color:var(--acc);text-decoration:none}
+@media(max-width:560px){header h1{font-size:18px}header>div:first-child{min-width:0}#load{padding:6px 10px}.nw .d{flex-basis:70px}.fw .nm{font-size:17px}.it{flex-wrap:wrap}.it .dim{order:5;flex-basis:100%}.it .t{flex:1}}
+</style>
+</head><body><main>
+<header><div><h1><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14224a"/><path d="M40 12a22 22 0 1 0 0 40a17 17 0 1 1 0-40z" fill="#f2d98a"/><circle cx="46" cy="22" r="3" fill="#fff"/><circle cx="52" cy="34" r="1.6" fill="#fff"/><rect x="14" y="50" width="36" height="4" rx="2" fill="#3fa56f"/></svg>LUNA Store <span class="tag ok" style="font-size:12px">Web 版</span><span class="dim" id="lv" style="display:none"></span></h1><div class="sub" id="hsub">&nbsp;</div></div>
+<div class="sp"></div><a class="qa" href="../" style="margin-right:8px">English</a><button id="load" data-t="upd_t">&#8635; <span data-i="upd"></span></button></header>
+
+<div class="card" style="font-size:13px;line-height:1.6">これは見るだけの Web 版の LUNA Store です。公開中の目録を GitHub から読んで、基板の LUNA Store と同じ中身を表示します。ファーム・アプリを入れるときは、ESP32 の基板の LUNA Base(Store)から入れてください。アプリは「試しに開く」でブラウザで開けます(基板につながないと動かない機能は動きません)。<div style="margin-top:6px">LUNA Base を ESP32 に入れる(USB・ブラウザから): <a href="https://onstepninja.github.io/LUNA-Extras/install/" target="_blank" rel="noopener">LUNA Base 日本語版のインストール</a></div></div>
+<div class="card"><div class="hd"><h2 data-i="news"></h2><div class="sp"></div><span class="dim" id="npg"></span>
+<button class="sm" id="nprev">&#8249;</button><button class="sm" id="nnext">&#8250;</button></div>
+<div class="slide" id="news"><div class="pg dim" data-i="loading"></div></div></div>
+
+<div class="card" style="display:none"><div class="hd"><h2 data-i="fw"></h2></div>
+<div class="fw"><div><div class="nm" id="fwn">…</div><div class="dim" id="fws"></div></div><div class="sp"></div><button id="boot" class="go" data-i="boot"></button></div></div>
+
+<div class="card" style="display:none"><div class="hd"><h2 data-i="apps"></h2><div class="sp"></div><span class="dim" id="spf"></span></div>
+<div class="strip" id="apps"></div>
+<details id="othw" style="margin-top:8px"><summary class="dim" id="oths"></summary><div id="oth"></div></details></div>
+
+<div class="card"><div class="hd"><h2><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14224a"/><path d="M16 24h32l-3 26a4 4 0 0 1-4 3H23a4 4 0 0 1-4-3z" fill="#3fa56f"/><path d="M24 24v-4a8 8 0 0 1 16 0v4" fill="none" stroke="#cfe9d9" stroke-width="3" stroke-linecap="round"/><path d="M32 30l2.4 5 5.3.6-4 3.6 1.1 5.3-4.8-2.7-4.8 2.7 1.1-5.3-4-3.6 5.3-.6z" fill="#f2d98a"/></svg>LUNA Store</h2><div class="sp"></div><span class="dim" id="lmsg"></span><a class="qa" href="https://github.com/OnStepNinja/LUNA-Store/discussions" target="_blank" rel="noopener">Q&amp;A</a></div>
+<div class="tabs" id="tabs"></div><div id="list"><div class="dim" data-i="reading"></div></div>
+<div id="det"><div class="top"><div><h3 id="dt"></h3><div class="dim" id="ds"></div></div><div class="sp"></div><button id="dgo" class="go"></button></div>
+<div id="dwhy" class="bad" style="font-size:13px"></div>
+<div id="jobw" style="display:none"><div id="jobm" style="font-size:13px"></div><div class="bar"><div id="jobb"></div></div></div>
+<dl id="dl"></dl><div class="gal" id="gal"></div><pre id="drd" style="display:none"></pre></div></div>
+
+<div class="card" id="devcard" style="display:none"><div class="hd"><h2 data-i="dev_t"></h2></div>
+<p class="dim" data-i="dev_note"></p>
+<div class="form"><span data-i="dev_url"></span><input id="devurl" placeholder="http://192.168.x.x:8800/manifest.json">
+<span></span><div><button id="devsave" data-i="save"></button> <button id="devload" data-i="dev_load"></button></div></div>
+<div class="dim" id="devmsg" style="margin-top:6px"></div></div>
+
+<div class="card" style="display:none"><details><summary><h2 data-i="pcfile"></h2></summary>
+<p class="dim" data-i="pcdesc"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="bin" accept=".bin"><button id="up" data-i="up"></button></div>
+<div id="upw" style="display:none"><div id="upm" style="font-size:13px"></div><div class="bar"><div id="upb"></div></div></div></details></div>
+
+<div class="card" style="display:none"><div class="hd"><h2>Network Information</h2></div><div id="net">&mdash;</div></div>
+
+<div class="card" style="display:none"><details><summary><h2 data-i="wifi"></h2></summary>
+<div class="form"><span data-i="ssid"></span><input id="ssid"><span data-i="pass"></span><input id="pass" type="password" data-ph="passph">
+<span data-i="loc"></span><input id="loc"><span data-i="pin"></span><input id="npin" data-ph="pinph" size="6">
+<span></span><div><button id="wsave" data-i="save"></button></div></div></details></div>
+
+<footer><a href="https://github.com/OnStepNinja" target="_blank" rel="noopener">LUNA Project</a> &middot; <span data-i="foot"></span></footer>
+</main>
+<script>
+(function(){
+const W={"title": "LUNA Store(Web 版)", "web": "Web 版", "other": "English", "other_href": "../", "intro": "これは見るだけの Web 版の LUNA Store です。公開中の目録を GitHub から読んで、基板の LUNA Store と同じ中身を表示します。ファーム・アプリを入れるときは、ESP32 の基板の LUNA Base(Store)から入れてください。アプリは「試しに開く」でブラウザで開けます(基板につながないと動かない機能は動きません)。", "inst": "LUNA Base を ESP32 に入れる(USB・ブラウザから): <a href=\"https://onstepninja.github.io/LUNA-Extras/install/\" target=\"_blank\" rel=\"noopener\">LUNA Base 日本語版のインストール</a>", "try": "試しに開く", "fw_how": "入れ方", "fw_msg": "このファームは、ESP32 の基板の LUNA Base(Store)から入れてください。基板の画面の LUNA Store で同じ項目を選び、「ダウンロード」を押します。", "try_fail": "開けませんでした: ", "api_ng": "Web 版では使えません(ESP32 の LUNA Base で使えます)"}, RAW="https://raw.githubusercontent.com/OnStepNinja/LUNA-Extras/main/catalog/", of=window.fetch.bind(window);
+const js=(o,h)=>new Response(JSON.stringify(o),{status:200,headers:Object.assign({"Content-Type":"application/json"},h||{})});
+window.WEB=W;
+window.fetch=async function(u,opt){
+  const p=typeof u==="string"?u:(u&&u.url)||"";
+  if(!p.startsWith("/api/"))return of(u,opt);
+  if(p.startsWith("/api/state"))return js({loader:"0.9.3",lang:"ja",layout:"esp32-4mb-1",chip:"esp32",fwMax:0,pinSet:false,
+    system:{valid:false},wifi:{ssid:"",sta:false,ip:"",ap:"",apIp:""},location:"",devUrl:"",spiffs:{ok:false,total:0,used:0,files:[]},job:{state:0}});
+  if(p.startsWith("/api/manifest/dev"))return js({ok:false,msg:W.api_ng});
+  if(p.startsWith("/api/manifest")){
+    const compat=p.includes("src=compat"),r=await of(RAW+(compat?"":"full/")+"esp32-4mb-1.json",{cache:"no-cache"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return new Response(await r.text(),{status:200,headers:{"Content-Type":"application/json","X-Manifest-Age":"0","X-Manifest-Error":"0"}});}
+  return js({ok:false,msg:W.api_ng});
+};
+})();
+</script>
+<script>
+const L="ja",D={"upd":"更新","upd_t":"目録を取り直す","news":"お知らせ","fw":"ファームウェア","boot":"起動","apps":"アプリ(ダウンロード済)","pcfile":"PCファイル","pcdesc":"PC・スマホにあるファーム(.bin)を選びます。今のファームと置き換わります(設定・Wi-Fi・アプリは残ります)。製品の印と CPU の種類を確かめてから書き込みます。","up":"アップロード","wifi":"Wi-Fi の設定(システムと共有)","ssid":"自宅の Wi-Fi","pass":"パスワード","passph":"変えないときは空","loc":"基板の名前","pin":"PIN(4 桁)","pinph":"空 = 変えない","save":"保存","foot":"LUNA Base はフリーウェア · ファームは製品ごとの許諾","loading":"読み込み中…","reading":"目録を読んでいます…","pin_prompt":"PIN を入れてください","none_fw":"入っていません","from_store":"下の LUNA Store から入れてください","sub_layout":"区画 {0}","sub_cat":" · 目録 {0} · 取得 {1}","sta_off":"未接続({0})","sta_unset":"未設定","upd_avail":"更新あり {0}","spf":"空き {0} / {1}","spf_off":"SPIFFS が使えません","del":"削除","del_q":"{0} を削除しますか","empty_apps":"まだありません(下の LUNA Store からダウンロードできます)","others":"▸ そのほかのファイル({0})","none":"ありません","astro":"天文","newtag":"新着","entag":"English","copy":"コピー","copied":"コピーしました","kind_firmware":"ファーム","kind_app":"アプリ","kind_data":"データ","none_now":"いまはありません","test":"試験中","done":"ダウンロード済","newver":"新しい版","dl":"ダウンロード","view":"見る","d_ver":"バージョン","d_size":"サイズ","d_for":"対応","d_lic":"ライセンス","d_desc":"説明","d_state":"状態","readme_loading":"README を読んでいます…","readme_fail":"README を読めません(この PC・スマホがインターネットにつながっていると読めます)\n{0}","no_space":"空きが足りません(必要 {0} / 空き {1})","no_space_del":"。ダウンロード済みのものを先に「削除」すると空きができます","fw_big":"ファームが大きすぎます({0} / この基板の区画 {1})","install_fw":"ファーム {0} {1} を入れます。\n今のファームと置き換わります(設定・Wi-Fi・アプリは残ります)。","install_app":"アプリ {0} を入れます。","sure":"\nよろしいですか","run_q":"{0}\n今すぐ起動しますか","job_run":"ダウンロード中 ","job_ok":"完了: ","job_ng":"失敗: ","data_read":"読んでいます…","data_fail":"読めません(この PC・スマホがインターネットにつながっていると読めます)\n{0}","starting":"起動しています…","auto_sw":"ファームの画面に自動で切り替わります","boot_fail":"ファームが起動できませんでした(LUNA Base に戻りました)","boot_q":"{0} を起動しますか","fetching":"取り直しています…","cat_old":"取り直せませんでした(前の目録)","cat_fail2":"取り直せませんでした","bad_items":"表示できない項目が {0} 件あります(目録の形の間違い)","cat_bad":"目録の形が違います","base_updated":"LUNA Base を v{0} に更新しました。ファームを入れ直してください","cat_err":"目録を読めません: {0}","cat_hint":"自宅の Wi-Fi・インターネットを確かめて「更新」を押してください","cat_err_news":"目録を読めません","up_q":"{0}(ファイル {1}、{2})をアップロードします。\n今のファームと置き換わります(設定・Wi-Fi・アプリは残ります)。{3}\nよろしいですか","up_nomark":"\n製品の印が見つかりません(LUNA Base が確かめて、合わなければ断ります)。","up_send":"送っています {0} / {1}","up_fail":"失敗しました","state_fail":"読めません: {0}","need_base":"LUNA Base {0} 以上が必要です(LUNA Base を書き直してください)","fmt_new":"この目録は新しい LUNA Base が必要です(目録の形 {0})","dev_t":"開発用サーバー(非公開の実験用)","dev_note":"自分の PC(LAN)で動かす小さなサーバー(LUNA-Dev の start_dev_catalog.bat)の場所です。画面に出る場所を入れます。空にすると使いません。ここから出る項目は公開されず、「開発」の印つきで上の LUNA Store に混ざります。","dev_url":"サーバーの場所","dev_load":"読み直す","dev_ok":"開発用の目録: {0} 件","dev_fail":"開発用の目録を読めません: {0}","devtag":"開発","hw_other":"そのほか","old_ver":"古い版({0})"};
+const T=(k,...a)=>(D[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[+i]);
+const $=id=>document.getElementById(id);
+document.querySelectorAll("[data-i]").forEach(e=>e.textContent=T(e.dataset.i));
+document.querySelectorAll("[data-t]").forEach(e=>e.title=T(e.dataset.t));
+document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=T(e.dataset.ph));
+const FMT=1;
+let HWT={};
+let PIN=sessionStorage.getItem("ldpin")||"", S=null, M=null, DEV=null, TAB=null, SEL=null;
+async function api(path,opt){
+  const r=await fetch(path+(path.includes("?")?"&":"?")+(PIN?"pin="+encodeURIComponent(PIN):""),opt);
+  if(r.status===403){PIN=prompt(T("pin_prompt"))||"";sessionStorage.setItem("ldpin",PIN);return api(path,opt);}
+  const t=await r.text();let j;try{j=JSON.parse(t);}catch(e){throw new Error(t.slice(0,120));}
+  if(j&&j.ok===false){const er=new Error(j.msg);er.ng=1;throw er;}return {j,r};
+}
+const post=(p,o)=>api(p,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(o).toString()}).then(x=>x.j);
+const txt=o=>o==null?"":typeof o==="string"?o:(L==="en"?(o.en||""):(o.ja||o.en||""));
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function tag(t,c){return el("span","tag "+(c||""),t);}
+function vnum(v){return String(v||"").split(".").map(x=>parseInt(x,10)||0);}
+function newer(a,b){const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0;}return false;}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v);}catch(e){return "";}}
+function kb(n){return n>=1048576?(n/1048576).toFixed(2)+"MB":Math.round(n/1024)+"KB";}
+// ---- images (the browser reads them; nothing is stored on the board). Only the official place, the LAN and this board
+function imgOk(u){return typeof u==="string"&&(/^\/[^\/]/.test(u)||u.startsWith("https://raw.githubusercontent.com/OnStepNinja/")||u.startsWith("https://github.com/OnStepNinja/")||/^http:\/\/(192\.168\.|10\.|172\.)/.test(u));}
+function pic(u,cls){const g=el("img",cls);g.src=u;g.loading="lazy";g.referrerPolicy="no-referrer";g.alt="";g.onerror=()=>g.remove();return g;}
+// An app file is installed by name only. When the catalog has several versions of one name, the installed one is the one whose size matches
+function inst(it,all){const f=have(it.name);if(!f)return false;const same=(all||items()).filter(o=>o.kind==="app"&&o.name===it.name);
+  return same.length<2||it.size===f.size;}
+// ---- links in the news and in the Store descriptions: only the official places (x.com, twitter.com, YouTube, github.com/OnStepNinja) become links, each with a Copy button (the board is plain http, so the clipboard needs the old way)
+function linkOk(u){try{const a=new URL(u);return a.protocol==="https:"&&(a.hostname==="x.com"||a.hostname==="twitter.com"||a.hostname==="youtube.com"||a.hostname==="www.youtube.com"||a.hostname==="m.youtube.com"||a.hostname==="youtu.be"||(a.hostname==="github.com"&&a.pathname.startsWith("/OnStepNinja"))||a.hostname==="onstepninja.github.io");}catch(e){return false;}}
+function copyText(s){const old=()=>{const t=document.createElement("textarea");t.value=s;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();try{document.execCommand("copy");}catch(e){}t.remove();};
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(s).catch(old);
+  old();return Promise.resolve();}
+function linkify(box,text){
+  for(const part of String(text||"").split(/(https?:\/\/[^\s]+)/)){
+    if(!/^https?:\/\//.test(part)||!linkOk(part)){box.append(document.createTextNode(part));continue;}
+    const a=el("a","",part);a.href=part;a.target="_blank";a.rel="noopener noreferrer";a.onclick=e=>e.stopPropagation();
+    const b=el("button","sm",T("copy"));b.onclick=e=>{e.stopPropagation();copyText(part).then(()=>{b.textContent=T("copied");setTimeout(()=>{b.textContent=T("copy");},1500);});};
+    box.append(a,b);}
+}
+const have=n=>(S&&S.spiffs.files||[]).find(f=>f.name===n);
+
+function itemOk(it,kind){
+  if(!it||typeof it!=="object"||Array.isArray(it))return false;
+  const s=v=>v==null||typeof v==="string",n=v=>v==null||(typeof v==="number"&&isFinite(v)&&v>=0),
+        t=v=>v==null||typeof v==="string"||(typeof v==="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x==="string"));
+  if(typeof it.url!=="string"||!it.url)return false;
+  if(!["name","product","version","sha256","lang","layout","chip","status","mark","hw","color","minBase"].every(f=>s(it[f])))return false;
+  if(!["title","category","changes","license","note","variant","image","readme"].every(f=>t(it[f])))return false;
+  if(!n(it.size))return false;
+  if(it.images!=null&&!Array.isArray(it.images))return false;
+  if(kind==="firmware"&&!(it.product||it.name))return false;
+  if(kind==="app"&&!it.name)return false;
+  return true;
+}
+function items(){
+  if(!M&&!DEV)return [];
+  const a=[],m=(M&&(M.format||1)<=FMT)?M:{},dv=DEV||{};
+  HWT=(m.hardware&&typeof m.hardware==="object"&&!Array.isArray(m.hardware))?m.hardware:{};
+  items.bad=0;
+  const add=(arr,kind,dev)=>{if(!Array.isArray(arr)){if(arr!=null)items.bad++;return;}
+    for(const it of arr){if(itemOk(it,kind))a.push(dev?{...it,kind,dev:true}:{...it,kind});else items.bad++;}};
+  add(m.firmware,"firmware");add(m.apps,"app");add(m.data,"data");
+  for(const k of ["firmware","app","data"])add(dv[k==="app"?"apps":k],k,true);
+  for(const it of a){
+    it.cat=txt(it.category)||T("kind_"+it.kind);
+    it.nm=it.kind==="firmware"?(it.name||it.product):(txt(it.title)||it.name);
+    it.now=it.kind==="firmware"?(S.system.product===it.product&&S.system.version===it.version):it.kind==="app"&&inst(it,a);
+    it.up=it.kind==="firmware"&&S.system.valid&&S.system.product===it.product&&newer(it.version,S.system.version);
+    it.hide=!!((it.layout&&it.layout!==S.layout)||(it.chip&&it.chip!==S.chip)||(L==="en"&&!it.dev&&it.lang&&it.lang!=="en"));
+    it.why="";
+    if(it.kind==="app"&&S.spiffs.ok){const need=(it.size||0)+4096,free=S.spiffs.total-S.spiffs.used;
+      if(need>free)it.why=T("no_space",kb(need),kb(free))+(it.now?T("no_space_del"):"");}
+    if(it.kind==="firmware"&&S.fwMax&&(it.size||0)>S.fwMax)it.why=T("fw_big",kb(it.size),kb(S.fwMax));
+    if(it.minBase&&newer(it.minBase,S.loader))it.why=T("need_base",it.minBase);
+  }
+  for(const it of a)if(it.kind==="app"&&!it.now&&have(it.name)&&a.some(o=>o.kind==="app"&&o.name===it.name&&o.now&&newer(it.version,o.version)))it.up=true;   // a newer version of the installed app
+  return a.filter(i=>!i.hide);
+}
+
+async function state(){
+  S=(await api("/api/state")).j;
+  $("lv").textContent="v"+S.loader;
+  const s=S.system,w=S.wifi;
+  $("fwn").textContent=s.valid?(s.name||s.product)+" "+(s.version||""):T("none_fw");
+  $("fws").textContent=s.valid?"":T("from_store");
+  $("boot").disabled=!s.valid||(S.job&&S.job.state===1);
+  net(w);
+  if(document.activeElement!==$("ssid"))$("ssid").value=w.ssid||"";
+  if(document.activeElement!==$("loc"))$("loc").value=S.location||"";
+  if(document.activeElement!==$("devurl"))$("devurl").value=S.devUrl||"";
+  sub();installed();if(M||DEV)fwLine();
+  return S;
+}
+function net(w){
+  const n=$("net");n.textContent="";
+  const row=(k,v)=>{const d=el("div","kv");d.append(el("span","k",k),v);n.append(d);};
+  const link=(h,t)=>{const a=el("a","",t||h);a.href=h;a.target="_blank";a.rel="noopener";return a;};
+  row("AP SSID:",el("b","",w.ap));
+  row("AP Address:",link("http://"+w.apIp));
+  row("STA Address:",w.sta?link("http://"+w.ip,w.ip):el("span","dim",w.ssid?T("sta_off",w.ssid):T("sta_unset")));
+}
+function sub(){
+  let t=S?T("sub_layout",S.layout):"";
+  if(M)t+=T("sub_cat",M.updated||"",sub.at?sub.at.toLocaleTimeString(L==="ja"?"ja-JP":"en-US",{hour:"2-digit",minute:"2-digit"}):"");
+  $("hsub").textContent=t||" ";
+}
+function fwLine(){
+  const u=items().filter(i=>i.kind==="firmware"&&i.up&&i.status!=="test"&&!i.dev).sort((a,b)=>newer(a.version,b.version)?-1:1)[0];
+  $("fws").textContent="";
+  if(!S.system.valid){$("fws").textContent=T("from_store");return;}
+  if(u)$("fws").append(tag(T("upd_avail",u.version),"new"));
+}
+function installed(){
+  const box=$("apps");box.textContent="";
+  const files=S.spiffs.files||[], known=new Set();
+  $("spf").textContent=S.spiffs.ok?T("spf",kb(S.spiffs.total-S.spiffs.used),kb(S.spiffs.total)):T("spf_off");
+  const apps=items().filter(i=>i.kind==="app");
+  for(const it of apps){const f=have(it.name);if(!f||known.has(it.name))continue;
+    const same=apps.filter(o=>o.name===it.name),m=same.find(o=>o.size===f.size),sh=m||same[0];known.add(it.name);   // m = the version that is installed (none: the version is not shown)
+    const c=el("div","app"),im=txt(sh.image);if(imgOk(im))c.append(pic(im,"th"));
+    c.append(el("span","t",txt(sh.title)||sh.name),el("span","dim",((m||same.length<2)&&sh.version?"v"+sh.version+" · ":"")+kb(f.size)));
+    const b2=el("button","sm",T("del"));b2.onclick=()=>del(sh.name);c.append(b2);box.append(c);}
+  if(!box.childNodes.length)box.append(el("div","dim",T("empty_apps")));
+  const o=files.filter(f=>!known.has(f.name)),ob=$("oth");ob.textContent="";
+  $("othw").style.display=o.length?"":"none";$("oths").textContent=T("others",o.length);
+  for(const f of o){const r=el("div","it");r.style.cursor="default";r.append(el("span","",f.name),el("span","sp"),el("span","v",kb(f.size)));
+    const b=el("button","sm",T("del"));b.onclick=()=>del(f.name);r.append(b);ob.append(r);}
+}
+async function del(n){if(!confirm(T("del_q",n)))return;try{await post("/api/delete",{name:n});await state();if(M)store();}catch(e){alert(e.message);}}
+
+function news(){
+  const n=$("news");n.textContent="";
+  const a=[...(M.news||[]),...(M.astro||[]).map(x=>({...x,astro:1}))].filter(x=>txt(x.title)).sort((x,y)=>(y.date||"").localeCompare(x.date||""));
+  if(!a.length){n.append(el("div","pg dim",T("none")));$("npg").textContent="";return;}
+  const last=ls("lp_seen");let pg=null,top="";
+  a.slice(0,24).forEach((x,i)=>{if(i%4===0){pg=el("div","pg");n.append(pg);}
+    const r=el("div","nw"),d=el("span","d",x.date||""),m=el("div");
+    const t=el("div","",txt(x.title));if(x.astro){const g=tag(T("astro"),"ok");g.style.margin="0 6px 0 0";t.prepend(g);}if(x.date&&x.date>last)t.append(tag(T("newtag"),"new"));
+    const bd=el("div","b");linkify(bd,txt(x.body));m.append(t,bd);r.append(d,m);r.onclick=()=>r.classList.toggle("open");pg.append(r);if((x.date||"")>top)top=x.date;});
+  if(top>last)ls("lp_seen",top);
+  const pages=n.children.length;$("nprev").style.display=$("nnext").style.display=pages>1?"":"none";
+  const upd=()=>{$("npg").textContent=pages>1?(Math.round(n.scrollLeft/(n.clientWidth||1))+1)+" / "+pages:"";};n.onscroll=upd;upd();
+}
+$("nprev").onclick=()=>$("news").scrollBy({left:-$("news").clientWidth,behavior:"smooth"});
+$("nnext").onclick=()=>$("news").scrollBy({left:$("news").clientWidth,behavior:"smooth"});
+
+const COLORS=["blue","green","orange","purple","teal","pink"];
+function fwList(box,arr,rowOf){
+  const hws=[],hm={};
+  for(const i of arr){const h=i.hw||"";let H=hm[h];if(!H){H=hm[h]={id:h,prods:[],pm:{}};hws.push(H);}
+    let P=H.pm[i.product];if(!P){P=H.pm[i.product]={vs:[]};H.prods.push(P);}P.vs.push(i);}
+  hws.sort((a,b)=>(a.id===""?1:0)-(b.id===""?1:0));
+  for(const H of hws){
+    const info=HWT[H.id]||{};
+    if(H.id||hws.length>1)box.append(el("div","hw",txt(info.name)||T("hw_other")));
+    const nt=txt(info.note);if(nt)box.append(el("div","hwnote"+(info.warn?" warn":""),nt));
+    for(const P of H.prods){
+      P.vs.sort((x,y)=>newer(x.version,y.version)?-1:1);
+      const f=P.vs[0],col=COLORS.includes(f.color)?f.color:"gray",vt=txt(f.variant);
+      let nm=f.nm;if(vt&&nm.includes(vt)){const r=nm.replace(vt,"").trim();if(r)nm=r;}
+      const blk=el("div","pg2 c-"+col),ph=el("div","ph");
+      ph.append(el("span","pn",nm));if(vt)ph.append(el("span","vb",vt));
+      blk.append(ph,rowOf(f));
+      if(P.vs.length>1){const old=P.vs.slice(1),dt=el("details","old");if(SEL&&old.some(o=>key(o)===key(SEL)))dt.open=true;
+        dt.append(el("summary","",T("old_ver",old.length)));for(const o of old)dt.append(rowOf(o));blk.append(dt);}
+      box.append(blk);}
+  }
+}
+
+function store(){
+  const a=items(),cats=[...new Set(a.map(i=>i.cat))];
+  const tb=$("tabs");tb.textContent="";tb.style.display=cats.length>1?"":"none";
+  if(!cats.includes(TAB))TAB=cats[0];
+  if(cats.length>1)for(const c of cats){const b=el("button",c===TAB?"on":"",c);b.onclick=()=>{TAB=c;SEL=null;store();};tb.append(b);}
+  const ls_=$("list");ls_.textContent="";
+  const show=cats.length>1?a.filter(i=>i.cat===TAB):a;
+  if(M&&(M.format||1)>FMT)ls_.append(el("div","bad",T("fmt_new",M.format)));
+  if(!show.length)ls_.append(el("div","dim",T("none_now")));
+  if(items.bad)ls_.append(el("div","dim",T("bad_items",items.bad)));
+  const rowOf=i=>{const r=el("div","it"+(SEL&&key(SEL)===key(i)?" sel":"")+(i.why?" na":""));
+    const im=txt(i.image);if(imgOk(im))r.append(pic(im,"th"));
+    const t=el("span","t",i.kind==="firmware"?i.version:i.nm);
+    if(i.dev)t.append(tag(T("devtag"),"test"));if(i.status==="test")t.append(tag(T("test"),"test"));if(i.now)t.append(tag(T("done"),"ok"));if(i.up)t.append(tag(T("newver"),"new"));
+    if(L==="ja"&&i.lang==="en")t.append(tag(T("entag")));
+    const d=el("span","dim",i.kind==="firmware"?txt(i.title||i.note):(i.version?"v"+i.version:""));
+    r.append(t,d,el("span","sp"),el("span","v",i.size?kb(i.size):""));r.onclick=()=>pick(i);return r;};
+  const fwa=show.filter(i=>i.kind==="firmware");
+  if(fwa.length)fwList(ls_,fwa,rowOf);
+  for(const i of show)if(i.kind!=="firmware")ls_.append(rowOf(i));
+  if(SEL)detail(items().find(i=>key(i)===key(SEL)));else $("det").style.display="none";
+}
+const key=i=>i.kind+"|"+(i.url||"");
+function pick(i){if(!i)return;SEL=i;TAB=i.cat;store();$("det").scrollIntoView({behavior:"smooth",block:"nearest"});}
+function detail(i){
+  if(!i){$("det").style.display="none";return;}
+  $("det").style.display="block";
+  $("dt").textContent=i.kind==="firmware"?i.nm+" "+i.version:i.nm;
+  $("ds").textContent=i.kind==="firmware"?txt(i.title||i.note):(i.name||"");
+  const g=$("dgo");g.textContent=i.kind==="data"?T("view"):T("dl");g.disabled=!!i.why||!i.url;$("dwhy").textContent=i.why;
+  g.onclick=()=>i.kind==="data"?viewData(i):install(i);
+  const dl=$("dl");dl.textContent="";
+  const row=(k,v)=>{if(v){dl.append(el("dt","",k),el("dd","",v));}};
+  row(T("d_ver"),i.version);row(T("d_size"),i.size?kb(i.size):"");row(T("d_for"),i.kind==="firmware"?(i.layout||"")+(i.chip?" / "+i.chip:""):i.product);
+  row(T("d_lic"),txt(i.license));{const ds=txt(i.changes);if(ds){const dd=el("dd");linkify(dd,ds);dl.append(el("dt","",T("d_desc")),dd);}}if(i.status==="test")row(T("d_state"),T("test"));
+  const gl=$("gal");gl.textContent="";
+  for(const g of i.images||[]){const u=txt(typeof g==="string"?g:g.url),cap=typeof g==="string"?"":txt(g.caption);if(!imgOk(u))continue;
+    const f=el("figure"),m=pic(u,/\.svg(\?|$)/i.test(u)?"svg":"");m.onerror=()=>f.remove();const lk=typeof g==="string"?"":txt(g.link);   // an image can link to a video (YouTube etc.)
+    if(lk&&linkOk(lk)){const a=el("a");a.href=lk;a.target="_blank";a.rel="noopener noreferrer";a.append(m);f.append(a);}else f.append(m);
+    if(cap)f.append(el("figcaption","",cap));gl.append(f);}
+  const pr=$("drd");pr.style.display="none";pr.textContent="";
+  if(i.readme){pr.style.display="";pr.textContent=T("readme_loading");const u=txt(i.readme);
+    fetch(u).then(r=>r.ok?r.text():Promise.reject()).then(t=>{if(SEL&&key(SEL)===key(i))pr.textContent=t.slice(0,20000);})
+      .catch(()=>{pr.textContent=T("readme_fail",u);});}
+}
+async function install(i){
+  const what=i.kind==="firmware"?T("install_fw",i.nm,i.version):T("install_app",i.nm);
+  if(!confirm(what+T("sure")))return;
+  $("dgo").disabled=true;
+  try{await post("/api/install",{kind:i.kind,url:i.url,sha256:i.sha256||"",size:i.size||0,name:i.kind==="app"?i.name:"",...(i.kind==="firmware"&&i.mark?{mark:i.mark,mprod:i.product,mname:i.name||i.product}:{})});
+    const j=await watch();
+    if(j.state===2){
+      if(i.kind==="firmware"){await state();store();if(confirm(T("run_q",j.msg)))boot();}
+      else{store();}
+    }
+  }catch(e){alert(e.message);}
+  $("dgo").disabled=false;
+}
+async function watch(){
+  $("jobw").style.display="";
+  for(;;){await new Promise(r=>setTimeout(r,700));
+    try{const s=await state(),j=s.job;
+      $("jobm").textContent=(j.state===1?T("job_run"):j.state===2?T("job_ok"):T("job_ng"))+(j.msg||"")+(j.total&&j.state===1?kb(j.done)+" / "+kb(j.total):"");
+      $("jobm").className=j.state===3?"bad":j.state===2?"ok":"";$("jobb").style.width=(j.state===2?100:j.total?100*j.done/j.total:0)+"%";
+      if(j.state!==1)return j;}catch(e){}}
+}
+function viewData(i){const pr=$("drd");pr.style.display="";pr.textContent=T("data_read");
+  fetch(i.url).then(r=>r.text()).then(t=>pr.textContent=t.slice(0,50000)).catch(()=>pr.textContent=T("data_fail",i.url));}
+async function boot(){
+  try{await post("/api/boot",{});}catch(e){alert(e.message);return;}
+  $("fwn").textContent=T("starting");$("fws").textContent=T("auto_sw");$("boot").disabled=true;
+  const t0=Date.now(),was=S&&S.loader;let down=false;
+  for(;;){await new Promise(r=>setTimeout(r,1500));
+    try{const r=await fetch("/api/state?"+(PIN?"pin="+encodeURIComponent(PIN)+"&":"")+"t="+Date.now(),{cache:"no-store"});const t=await r.text();let base="";try{base=JSON.parse(t).loader||"";}catch(e){}
+      if(!base){location.replace("/");return;}
+      if(down&&base!==was){alert(T("base_updated",base));location.reload();return;}
+      if(down){$("fwn").textContent=T("boot_fail");$("fws").textContent="";$("boot").disabled=false;return;}
+    }catch(e){down=true;}
+    if(Date.now()-t0>60000){location.reload();return;}
+  }
+}
+$("boot").onclick=()=>{if(confirm(T("boot_q",(S.system.name||S.system.product)+" "+S.system.version)))boot();};
+
+async function loadM(refresh){
+  $("lmsg").textContent=refresh?T("fetching"):T("data_read");$("load").disabled=true;
+  try{
+    let res;
+    try{res=await api("/api/manifest"+(refresh?"?refresh=1":""));}
+    catch(e){if(e.ng)throw e;res=await api("/api/manifest?src=compat");}
+    const {j,r}=res;if(!j||typeof j!=="object"||Array.isArray(j))throw new Error(T("cat_bad"));M=j;
+    const age=+(r.headers.get("X-Manifest-Age")||0);sub.at=new Date(Date.now()-age*1000);
+    $("lmsg").textContent=r.headers.get("X-Manifest-Error")==="1"?T("cat_old"):"";
+    await loadDev();news();installed();fwLine();store();sub();
+    if(!refresh&&age>600&&!loadM.again){loadM.again=1;setTimeout(()=>loadM(false),4000);}
+  }catch(e){await loadDev();$("lmsg").textContent="";if(DEV){installed();fwLine();store();}if(!M&&!DEV){$("list").textContent="";$("list").append(el("div","bad",T("cat_err",e.message)),el("div","dim",T("cat_hint")));
+    $("news").textContent="";$("news").append(el("div","pg dim",T("cat_err_news")));}else $("lmsg").textContent=T("cat_fail2");}
+  $("load").disabled=false;
+}
+$("load").onclick=async()=>{try{await state();}catch(e){}loadM(true);};
+
+async function loadDev(){
+  DEV=null;
+  if(!S||!S.devUrl||!devOn()){$("devmsg").textContent="";return;}
+  try{const {j}=await api("/api/manifest/dev");DEV=j;$("devmsg").className="dim";$("devmsg").textContent=T("dev_ok",(j.firmware||[]).length+(j.apps||[]).length+(j.data||[]).length);}
+  catch(e){$("devmsg").className="bad";$("devmsg").textContent=T("dev_fail",e.message);}
+}
+const devOn=()=>ls("ldev")==="1"||location.hash==="#dev";
+function devShow(){$("devcard").style.display=devOn()?"":"none";}
+let taps=0,tapAt=0;
+$("lv").onclick=()=>{const n=Date.now();taps=n-tapAt<1500?taps+1:1;tapAt=n;if(taps>=5){taps=0;ls("ldev",ls("ldev")==="1"?"0":"1");if(location.hash==="#dev")location.hash="";devShow();loadM(false);}};
+devShow();
+$("devsave").onclick=async()=>{try{const j=await post("/api/devurl",{url:$("devurl").value});await state();await loadDev();store();fwLine();if(!S.devUrl){$("devmsg").className="dim";$("devmsg").textContent=j.msg;}}catch(e){$("devmsg").className="bad";$("devmsg").textContent=e.message;}};
+$("devload").onclick=async()=>{await loadDev();installed();fwLine();store();};
+
+const MARK=[["NS-5000X Ver","DOG NS-5000X"],["LUNA OnStepNinja NS-4000 v","OnStepNinja NS-4000"]];
+async function peek(f){
+  const b=new Uint8Array(await f.arrayBuffer());let s="";
+  for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,Array.from(b.subarray(i,i+8192),c=>c||1));
+  for(const m of MARK){const k=s.indexOf(m[0]);if(k<0)continue;const v=(s.slice(k+m[0].length,k+m[0].length+16).match(/^[0-9.]+/)||[""])[0];if(v)return [m[1],v];}
+  return null;
+}
+$("up").onclick=async()=>{const f=$("bin").files[0];if(!f)return;
+  let pk=null;try{pk=await peek(f);}catch(e){}
+  if(!confirm(T("up_q",pk?pk[0]+" "+pk[1]:f.name,f.name,kb(f.size),pk?"":T("up_nomark"))))return;
+  const fd=new FormData();fd.append("file",f,f.name);const x=new XMLHttpRequest();$("upw").style.display="";$("upm").className="";
+  x.upload.onprogress=e=>{if(e.lengthComputable){$("upb").style.width=(100*e.loaded/e.total)+"%";$("upm").textContent=T("up_send",kb(e.loaded),kb(e.total));}};
+  x.onload=async()=>{let j={};try{j=JSON.parse(x.responseText);}catch(e){j={ok:false,msg:x.responseText.slice(0,120)};}
+    $("upm").textContent=j.msg;$("upm").className=j.ok?"ok":"bad";if(j.ok){await state();if(M)store();if(confirm(T("run_q",j.msg)))boot();}};
+  x.onerror=()=>{$("upm").textContent=T("up_fail");$("upm").className="bad";};
+  x.open("POST","/api/upload"+(PIN?"?pin="+encodeURIComponent(PIN):""));x.send(fd);};
+
+$("wsave").onclick=async()=>{try{const o={ssid:$("ssid").value,password:$("pass").value,location:$("loc").value};if($("npin").value!=="")o.newpin=$("npin").value;
+  alert((await post("/api/wifi",o)).msg);}catch(e){alert(e.message);}};
+
+state().then(()=>loadM(false)).catch(e=>{$("fwn").textContent=T("state_fail",e.message);});
+</script>
+<script>
+(function(){
+const W=window.WEB;
+const d0=detail;
+detail=function(i){d0(i);if(!i)return;const g=$("dgo");
+  if(i.kind==="firmware"){g.textContent=W.fw_how;g.disabled=false;}
+  else if(i.kind==="app"){g.textContent=W.try;g.disabled=!i.url;}
+  $("dwhy").textContent="";};
+// apps open on the GitHub Pages of their repository (raw is served as text/plain)
+install=function(i){
+  if(i.kind==="firmware"){alert(W.fw_msg);return;}
+  const m=/^https:\/\/raw\.githubusercontent\.com\/OnStepNinja\/([^\/]+)\/main\/(.+)$/.exec(i.url||"");
+  if(!m){alert(W.try_fail+(i.url||""));return;}
+  window.open("https://onstepninja.github.io/"+m[1]+"/"+m[2],"_blank","noopener");
+};
+})();
+</script></body></html>

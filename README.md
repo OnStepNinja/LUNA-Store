@@ -3,6 +3,8 @@
 The community place for **LUNA Store** — the store inside **LUNA Base** on your ESP32 board.
 Ask questions and send ideas in **[Discussions](https://github.com/OnStepNinja/LUNA-Store/discussions)**.
 
+**See what is in LUNA Store without a board:** [LUNA Store (Web)](https://onstepninja.github.io/LUNA-Store/) · [日本語版](https://onstepninja.github.io/LUNA-Store/ja/)
+
 ## Categories
 
 | Category | Use it for |
