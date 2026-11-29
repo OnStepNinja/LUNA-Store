@@ -63,8 +63,9 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:18px}footer 
 </style>
 </head><body><main>
 <header><div><h1><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14224a"/><path d="M40 12a22 22 0 1 0 0 40a17 17 0 1 1 0-40z" fill="#f2d98a"/><circle cx="46" cy="22" r="3" fill="#fff"/><circle cx="52" cy="34" r="1.6" fill="#fff"/><rect x="14" y="50" width="36" height="4" rx="2" fill="#3fa56f"/></svg>LUNA Store <span class="tag ok" style="font-size:12px">Web</span><span class="dim" id="lv" style="display:none"></span></h1><div class="sub" id="hsub">&nbsp;</div></div>
-<div class="sp"></div><a class="qa" href="ja/" style="margin-right:8px">日本語</a><button id="load" data-t="upd_t">&#8635; <span data-i="upd"></span></button></header>
+<div class="sp"></div><a class="qa" id="wlang" href="ja/" style="margin-right:8px">日本語</a><button id="load" data-t="upd_t">&#8635; <span data-i="upd"></span></button></header>
 
+<div class="card"><div class="hd"><h2>Choose your board</h2></div><div id="wboards" style="display:flex;flex-wrap:wrap;gap:8px"></div><div class="dim" style="margin-top:8px">Shows what is in LUNA Store on that board. ESP32 and ESP32-S3 use different firmware.</div></div>
 <div class="card" style="font-size:13px;line-height:1.6">This is a view-only web version of LUNA Store. It reads the published catalog from GitHub and shows the same items as LUNA Store on the board. To install firmware or apps, use LUNA Base (Store) on your ESP32 board. Apps can be opened in your browser with "Try it" (features that need the board will not work).<div style="margin-top:6px">Install LUNA Base on your ESP32 (USB, from your browser): <a href="https://onstepninja.github.io/LUNA-Firmware/install/" target="_blank" rel="noopener">LUNA Base installer</a></div></div>
 <div class="card"><div class="hd"><h2 data-i="news"></h2><div class="sp"></div><span class="dim" id="npg"></span>
 <button class="sm" id="nprev">&#8249;</button><button class="sm" id="nnext">&#8250;</button></div>
@@ -106,17 +107,20 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:18px}footer 
 </main>
 <script>
 (function(){
-const W={"title": "LUNA Store (Web)", "web": "Web", "other": "日本語", "other_href": "ja/", "intro": "This is a view-only web version of LUNA Store. It reads the published catalog from GitHub and shows the same items as LUNA Store on the board. To install firmware or apps, use LUNA Base (Store) on your ESP32 board. Apps can be opened in your browser with \"Try it\" (features that need the board will not work).", "inst": "Install LUNA Base on your ESP32 (USB, from your browser): <a href=\"https://onstepninja.github.io/LUNA-Firmware/install/\" target=\"_blank\" rel=\"noopener\">LUNA Base installer</a>", "try": "Try it", "fw_how": "How to install", "fw_msg": "Install this firmware from LUNA Base (Store) on your ESP32 board: choose the same item in LUNA Store on the board page and press \"Download\".", "try_fail": "Could not open: ", "api_ng": "Not available on the web version (use LUNA Base on your ESP32 board)"}, RAW="https://raw.githubusercontent.com/OnStepNinja/LUNA-Firmware/main/catalog/", of=window.fetch.bind(window);
+const W={"title": "LUNA Store (Web)", "web": "Web", "other": "日本語", "other_href": "ja/", "intro": "This is a view-only web version of LUNA Store. It reads the published catalog from GitHub and shows the same items as LUNA Store on the board. To install firmware or apps, use LUNA Base (Store) on your ESP32 board. Apps can be opened in your browser with \"Try it\" (features that need the board will not work).", "inst": "Install LUNA Base on your ESP32 (USB, from your browser): <a href=\"https://onstepninja.github.io/LUNA-Firmware/install/\" target=\"_blank\" rel=\"noopener\">LUNA Base installer</a>", "try": "Try it", "fw_how": "How to install", "fw_msg": "Install this firmware from LUNA Base (Store) on your {board} board: choose the same item in LUNA Store on the board page and press \"Download\".", "try_fail": "Could not open: ", "api_ng": "Not available on the web version (use LUNA Base on your ESP32 board)", "board": "Choose your board", "board_note": "Shows what is in LUNA Store on that board. ESP32 and ESP32-S3 use different firmware."}, RAW="https://raw.githubusercontent.com/OnStepNinja/LUNA-Firmware/main/catalog/", of=window.fetch.bind(window);
+const BOARDS=[["esp32-4mb-1", "esp32", "ESP32", "4MB"], ["esp32s3-8mb-1", "esp32s3", "ESP32-S3", "8MB / 16MB"]], q=new URLSearchParams(location.search).get("board");
+const B=BOARDS.find(b=>b[0]===q)||BOARDS[0];   // only the listed boards
+window.WEB_BOARD=B;window.WEB_BOARDS=BOARDS;
 const js=(o,h)=>new Response(JSON.stringify(o),{status:200,headers:Object.assign({"Content-Type":"application/json"},h||{})});
 window.WEB=W;
 window.fetch=async function(u,opt){
   const p=typeof u==="string"?u:(u&&u.url)||"";
   if(!p.startsWith("/api/"))return of(u,opt);
-  if(p.startsWith("/api/state"))return js({loader:"0.9.3",lang:"en",layout:"esp32-4mb-1",chip:"esp32",fwMax:0,pinSet:false,
+  if(p.startsWith("/api/state"))return js({loader:"0.9.3",lang:"en",layout:B[0],chip:B[1],fwMax:0,pinSet:false,
     system:{valid:false},wifi:{ssid:"",sta:false,ip:"",ap:"",apIp:""},location:"",devUrl:"",spiffs:{ok:false,total:0,used:0,files:[]},job:{state:0}});
   if(p.startsWith("/api/manifest/dev"))return js({ok:false,msg:W.api_ng});
   if(p.startsWith("/api/manifest")){
-    const compat=p.includes("src=compat"),r=await of(RAW+(compat?"":"full/")+"esp32-4mb-1.json",{cache:"no-cache"});
+    const compat=p.includes("src=compat"),r=await of(RAW+(compat?"":"full/")+B[0]+".json",{cache:"no-cache"});
     if(!r.ok)throw new Error("HTTP "+r.status);
     return new Response(await r.text(),{status:200,headers:{"Content-Type":"application/json","X-Manifest-Age":"0","X-Manifest-Error":"0"}});}
   return js({ok:false,msg:W.api_ng});
@@ -433,7 +437,13 @@ state().then(()=>loadM(false)).catch(e=>{$("fwn").textContent=T("state_fail",e.m
 </script>
 <script>
 (function(){
-const W=window.WEB;
+const W=window.WEB, B=window.WEB_BOARD;
+for(const b of window.WEB_BOARDS){const on=b===B,a=document.createElement("a");
+  a.href="?board="+b[0];if(on)a.setAttribute("aria-current","true");
+  a.style.cssText="flex:1 1 160px;text-align:center;text-decoration:none;border-radius:8px;padding:7px 12px;color:var(--fg);border:2px solid "+(on?"var(--acc);background:#37558f;font-weight:700":"var(--line);background:transparent");
+  const n=document.createElement("div"),f=document.createElement("div");n.textContent=(on?"✓ ":"")+b[2];f.textContent=b[3];f.className="dim";
+  a.append(n,f);$("wboards").append(a);}
+$("wlang").href+="?board="+B[0];
 const d0=detail;
 detail=function(i){d0(i);if(!i)return;const g=$("dgo");
   if(i.kind==="firmware"){g.textContent=W.fw_how;g.disabled=false;}
@@ -441,7 +451,7 @@ detail=function(i){d0(i);if(!i)return;const g=$("dgo");
   $("dwhy").textContent="";};
 // apps open on the GitHub Pages of their repository (raw is served as text/plain)
 install=function(i){
-  if(i.kind==="firmware"){alert(W.fw_msg);return;}
+  if(i.kind==="firmware"){alert(W.fw_msg.replace("{board}",window.WEB_BOARD[2]));return;}
   const m=/^https:\/\/raw\.githubusercontent\.com\/OnStepNinja\/([^\/]+)\/main\/(.+)$/.exec(i.url||"");
   if(!m){alert(W.try_fail+(i.url||""));return;}
   window.open("https://onstepninja.github.io/"+m[1]+"/"+m[2],"_blank","noopener");
